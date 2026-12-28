@@ -1,7 +1,7 @@
 {
   "name": "guardrail",
   "displayName": "가드레일",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AI의 권한 요청을 규칙 표로 분류하고, 쉬운 한국어로 설명하고, 배포 전 확인 목록을 만들어 줍니다.",
   "author": { "name": "김소윤, 홍경의" },
   "license": "MIT",

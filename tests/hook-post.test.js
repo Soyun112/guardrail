@@ -93,3 +93,17 @@ test('짝 맞추기: post만 있거나 id가 없는 기록', () => {
   ]);
   assert.deepEqual(out.map((r) => [r.tool_use_id, r.outcome]), [['X', OUTCOME.RAN], ['Y', OUTCOME.INTERRUPTED]]);
 });
+
+test('짝 맞추기: 지금 실행 중인 확인 목록 만들기(check.js) 자신은 목록에서 뺀다', () => {
+  const self = { phase: 'pre', tool_use_id: 'S', tool: 'Bash', decision: 'none', req: { command: 'cd "C:/demo" && node "C:/x/guardrail/0.1.0/src/check.js" --out .guardrail/check.md' } };
+  const push = { phase: 'pre', tool_use_id: 'P', tool: 'Bash', decision: 'ask', req: { command: 'git push origin main' } };
+  // 맨 마지막이고 post가 없으면 뺀다
+  assert.deepEqual(pair([push, self]).map((r) => [r.tool_use_id, r.outcome]), [['P', OUTCOME.REJECTED]]);
+  // 끝난 뒤(post 있음)에는 실행됨으로 남는다
+  assert.deepEqual(pair([push, self, { phase: 'post', tool_use_id: 'S', ok: true }]).map((r) => r.outcome), [OUTCOME.REJECTED, OUTCOME.RAN]);
+  // 맨 마지막이 아니면(예전에 거절된 check.js) 그대로 거절
+  assert.deepEqual(pair([self, push]).map((r) => r.outcome), [OUTCOME.REJECTED, OUTCOME.REJECTED]);
+  // 이름만 비슷한 다른 파일은 빼지 않는다
+  const other = { ...self, tool_use_id: 'O', req: { command: 'node src/precheck.js' } };
+  assert.deepEqual(pair([other]).map((r) => r.outcome), [OUTCOME.REJECTED]);
+});

@@ -8,6 +8,8 @@
 //       가드레일이 확인 창을 띄움(ask)   → 결과 모름
 //       그 밖                          → 기록 안 함 (읽기 등, 결과를 기록하지 않는 도구)
 //   post만 있음                        → 실행됨   (가드레일 설치 전에 시작된 요청 등)
+// 기록의 맨 마지막 요청이 확인 목록 만들기(src/check.js) 자신이고 아직 post가 없으면,
+// 지금 실행 중인 요청이므로 목록에서 뺀다. (그대로 두면 '거절'로 잘못 보인다)
 const { hasPostHook } = require('./tracked');
 
 const OUTCOME = {
@@ -30,8 +32,16 @@ function pair(entries) {
     if (e.phase === 'pre' && !rec.pre) rec.pre = e;
     if (e.phase === 'post' && !rec.post) rec.post = e;
   }
+  const last = order[order.length - 1];
+  if (last && last.pre && !last.post && isSelfCheck(last.pre)) order.pop();
   for (const rec of order) rec.outcome = outcomeOf(rec);
   return order;
+}
+
+const SELF_CHECK = /(^|[\\/"'\s])src[\\/]+check\.js(?=["'\s]|$)/;
+function isSelfCheck(pre) {
+  const cmd = pre && pre.req && pre.req.command;
+  return typeof cmd === 'string' && SELF_CHECK.test(cmd);
 }
 
 function outcomeOf({ pre, post }) {
