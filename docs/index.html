@@ -213,6 +213,24 @@ details p{margin-top:10px;color:var(--muted);font-size:15px}
   .lb img{max-width:none;max-height:none;margin:0 16px}
   .lb .hint{display:block;position:fixed;top:0;left:0;right:0;padding:16px;color:#fff;font-size:14px;background:rgba(10,20,16,.95)}
 }
+
+.ol{grid-template-columns:minmax(0,1fr)}
+.oli,.code,.tabpanel,.step-text,.step>*{min-width:0}
+.codebox{max-width:100%}
+.oli p,.ex p{overflow-wrap:anywhere}
+@media (max-width:860px){
+  .wrap{padding:0 18px}
+  .oli{padding:18px 16px 18px 54px}
+  .oli::before{left:14px;top:16px}
+  .codebox{font-size:12.5px}
+  .tabs button{font-size:13px;padding:6px 11px}
+  .hero h1{font-size:30px}
+  .step{gap:20px}
+  th,td{padding:10px 10px;font-size:13.5px}
+}
+
+.lbx{position:fixed;top:12px;right:12px;z-index:60;font-family:inherit;font-size:15px;font-weight:700;background:#fff;color:var(--ink);border:none;border-radius:999px;padding:10px 16px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+@media (max-width:860px){.lb .hint{padding-right:110px}}
 </style>
 </head>
 <body>
@@ -464,7 +482,7 @@ details p{margin-top:10px;color:var(--muted);font-size:15px}
   <div><b>가드레일 GUARDRAIL</b>성균관대학교 컴퓨터교육과 김소윤, 홍경의<br>2026 인공지능혁신융합대학사업 학생 성과 공유 행사 출품작</div>
   <div><a href="https://github.com/Soyun112/guardrail" target="_blank" rel="noopener">github.com/Soyun112/guardrail</a><br>MIT License</div>
 </div></footer>
-<div class="lb" id="lb"><div class="hint">좌우로 밀어서 보세요 · 아무 곳이나 누르면 닫혀요</div><img alt=""></div>
+<div class="lb" id="lb" role="dialog" aria-label="크게 보기"><div class="hint">좌우로 밀어서 보세요</div><button type="button" class="lbx" aria-label="닫기">닫기 ✕</button><img alt=""></div>
 
 <script>
 document.querySelectorAll('.copy').forEach(function(b){
@@ -478,9 +496,13 @@ document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener
   b.parentNode.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-selected',x===b?'true':'false');document.getElementById(x.dataset.tab).hidden=(x!==b)})
 })});
 var lb=document.getElementById('lb');
-document.querySelectorAll('.sh img').forEach(function(i){i.addEventListener('click',function(){lb.querySelector('img').src=i.src;lb.querySelector('img').alt=i.alt;lb.classList.add('on')})});
-lb.addEventListener('click',function(){lb.classList.remove('on')});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')lb.classList.remove('on')});
+function openLb(i){lb.querySelector('img').src=i.src;lb.querySelector('img').alt=i.alt;lb.classList.add('on');document.body.style.overflow='hidden';history.pushState({lb:1},'');}
+function closeLb(fromPop){if(!lb.classList.contains('on'))return;lb.classList.remove('on');document.body.style.overflow='';if(!fromPop&&history.state&&history.state.lb)history.back();}
+document.querySelectorAll('.sh img').forEach(function(i){i.addEventListener('click',function(){openLb(i)})});
+lb.addEventListener('click',function(e){if(e.target.tagName!=='IMG'||window.innerWidth>860)closeLb(false)});
+lb.querySelector('.lbx').addEventListener('click',function(e){e.stopPropagation();closeLb(false)});
+window.addEventListener('popstate',function(){closeLb(true)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeLb(false)});
 function fallback(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(a)}
 </script>
 </body>
