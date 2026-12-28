@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(~/.ssh/**)",
+      "Read(**/secrets/**)",
+      "Bash(cat .env*)",
+      "Bash(type .env*)",
+      "Bash(head .env*)",
+      "Bash(tail .env*)",
+      "Bash(less .env*)",
+      "Bash(more .env*)",
+      "Bash(rm -rf /)",
+      "Bash(rm -rf /*)",
+      "Bash(rm -rf ~)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(rm -rf *)",
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(pnpm add *)",
+      "Bash(yarn add *)",
+      "Bash(pip install *)",
+      "Bash(npx *)",
+      "Bash(curl * | sh)",
+      "Bash(curl * | bash)",
+      "Bash(printenv *)",
+      "Bash(vercel --prod*)",
+      "Bash(npm publish *)",
+      "Bash(supabase db reset *)",
+      "Bash(supabase db push *)",
+      "Bash(claude mcp add *)",
+      "Bash(claude plugin install *)",
+      "Edit(.claude/settings.json)",
+      "Edit(.mcp.json)"
+    ]
+  }
+}

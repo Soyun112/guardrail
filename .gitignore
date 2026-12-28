@@ -1,0 +1,22 @@
+# 의존성 (지금은 외부 패키지 없음)
+node_modules/
+
+# 가드레일 작업 기록·결과 (개발 중 이 폴더에서 실행했을 때)
+.guardrail/
+
+# 비밀값
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 개인 Claude Code 설정
+.claude/settings.local.json
+
+# 로그·OS 파일
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,43 @@
+{
+  "notes": [
+    "init.js가 지침B.md를 만들 때, check.js가 '출시 환경 기준' 항목을 만들 때 함께 씁니다.",
+    "applies: always(항상) / tools(쓸 도구) / deploy(출시 환경). deploy: [\"*\"]는 출시 환경을 하나라도 적었으면 적용.",
+    "same_as: 규칙 표의 predeploy_checks 문장과 같은 항목이면 적어 두세요. 확인 목록에서 한 줄로 합쳐집니다.",
+    "aliases: 답변에 이 낱말이 들어 있으면 그 도구·환경을 쓰는 것으로 봅니다(대소문자 무시)."
+  ],
+  "aliases": {
+    "supabase": ["supabase", "수파베이스"],
+    "stripe": ["stripe", "스트라이프"],
+    "firebase": ["firebase", "파이어베이스"],
+    "ai_api": ["openai", "gpt", "chatgpt", "claude", "anthropic", "gemini", "ai api", "llm"],
+    "github": ["github", "깃허브"],
+    "vercel": ["vercel", "버셀"],
+    "netlify": ["netlify", "넷리파이"],
+    "appstore": ["앱스토어", "app store", "appstore", "ios", "아이폰", "expo"],
+    "playstore": ["플레이스토어", "play store", "playstore", "android", "안드로이드", "expo"]
+  },
+  "labels": {
+    "supabase": "Supabase", "stripe": "Stripe", "firebase": "Firebase", "ai_api": "AI API",
+    "github": "GitHub", "vercel": "Vercel", "netlify": "Netlify", "appstore": "앱스토어", "playstore": "플레이스토어"
+  },
+  "items": [
+    { "applies": { "always": true }, "when": "배포 전", "check": ".env가 .gitignore에 들어 있는지", "why": "빠져 있으면 비밀 키가 GitHub에 그대로 올라가요", "same_as": [".env가 .gitignore에 들어 있는지 확인"] },
+    { "applies": { "always": true }, "when": "배포 전", "check": "코드에 API 키가 직접 적혀 있지 않은지", "why": "웹사이트 코드는 누구나 열어 볼 수 있어요", "same_as": ["비밀 키가 코드나 git 기록에 들어가지 않았는지 확인"] },
+    { "applies": { "tools": ["supabase"] }, "when": "테이블 생성 후", "check": "RLS가 켜져 있는지", "why": "꺼져 있으면 주소만 알면 누구나 회원 정보를 읽을 수 있음", "same_as": ["테이블마다 RLS 켜짐과 정책 확인"] },
+    { "applies": { "tools": ["supabase"] }, "when": "배포 전", "check": "service_role 키가 브라우저 코드에 없는지", "why": "이 키는 모든 보안 설정을 건너뛰는 만능 열쇠예요" },
+    { "applies": { "tools": ["supabase"] }, "when": "파일 올리기 기능을 만든 후", "check": "Storage 버킷이 공개(public)인지", "why": "공개면 링크만 알면 누구나 파일을 받아 가요" },
+    { "applies": { "tools": ["firebase"] }, "when": "DB를 만든 후", "check": "보안 규칙이 '모두 허용'이 아닌지", "why": "모두 허용이면 누구나 데이터를 읽고 지울 수 있어요" },
+    { "applies": { "tools": ["stripe"] }, "when": "결제 연결 후", "check": "Stripe 비밀 키(sk_)가 서버 코드에만 있는지", "why": "브라우저에 있으면 남이 내 계정으로 결제·환불을 할 수 있어요" },
+    { "applies": { "tools": ["stripe"] }, "when": "결제 연결 후", "check": "웹훅 서명 확인을 켰는지", "why": "안 켜면 가짜 '결제 완료' 신호로 상품을 공짜로 가져갈 수 있어요" },
+    { "applies": { "tools": ["stripe"] }, "when": "출시 직전", "check": "테스트 키를 실제 키로 바꿨는지", "why": "테스트 키로는 진짜 돈이 들어오지 않아요" },
+    { "applies": { "tools": ["ai_api"] }, "when": "AI 기능 연결 후", "check": "AI API 키가 서버에서만 쓰이는지", "why": "브라우저에 있으면 남이 내 돈으로 AI를 써요" },
+    { "applies": { "tools": ["ai_api"] }, "when": "출시 직전", "check": "AI API 월 사용 한도를 정했는지", "why": "키가 새거나 사용자가 몰리면 요금이 크게 나올 수 있어요" },
+    { "applies": { "tools": ["github"], "deploy": ["github"] }, "when": "저장소를 만들 때", "check": "저장소가 비공개(private)인지", "why": "공개 저장소는 누구나 코드를 볼 수 있어요" },
+    { "applies": { "deploy": ["vercel"] }, "when": "배포 전", "check": "환경변수를 Vercel 대시보드에 넣었는지", "why": "코드에 적으면 공개되고, 안 넣으면 사이트가 돌아가지 않아요", "same_as": ["운영 환경변수가 배포 서비스에 등록됐는지 확인"] },
+    { "applies": { "deploy": ["vercel"] }, "when": "git push 전", "check": "push하면 바로 배포된다는 것 알기", "why": "Vercel은 main에 올리면 실제 사이트가 자동으로 바뀌어요" },
+    { "applies": { "deploy": ["netlify"] }, "when": "배포 전", "check": "환경변수를 Netlify 설정에 넣었는지", "why": "코드에 적으면 공개되고, 안 넣으면 사이트가 돌아가지 않아요", "same_as": ["운영 환경변수가 배포 서비스에 등록됐는지 확인"] },
+    { "applies": { "deploy": ["appstore", "playstore"] }, "when": "앱 제출 전", "check": "앱 안에 비밀 키가 들어 있지 않은지", "why": "앱 파일은 풀어 볼 수 있어서 키가 드러나요" },
+    { "applies": { "deploy": ["appstore", "playstore"] }, "when": "앱 제출 전", "check": "개인정보 처리방침 주소를 준비했는지", "why": "없으면 스토어 심사에서 거절돼요" },
+    { "applies": { "deploy": ["*"] }, "when": "출시 직전", "check": "개인정보 처리방침·이용약관 페이지가 있는지", "why": "회원 정보를 모으면 법적으로 필요해요" }
+  ]
+}

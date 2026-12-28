@@ -1,0 +1,440 @@
+{
+  "version": 1,
+  "notes": [
+    "tools에 Bash라고 쓰면 Bash 도구와 PowerShell 도구 둘 다에 적용됩니다.",
+    "한 요청이 여러 규칙에 걸리면 등급이 가장 높은 규칙의 해설을 씁니다. 등급이 같으면 표에서 뒤에 있는(더 구체적인) 규칙이 이깁니다.",
+    "정규식 안의 {{이름}}은 아래 patterns의 같은 이름으로 바뀝니다. 대소문자는 구분하지 않습니다(case_sensitive: true인 칸만 구분).",
+    "해설 문장의 {cmd} {file} {url}은 실제 요청 내용으로 바뀝니다.",
+    "차단될 수 있는 규칙은 explain.why_blocked(막은 이유)가 있어야 합니다. 차단 메시지에서는 '허락하면' 대신 이 문장을 씁니다.",
+    "deploy_hint: true인 규칙(배포 명령)은 확인 창의 판단 줄 다음에 /guardrail:check 안내 줄을 붙입니다. 이때만 6줄까지 허용합니다.",
+    "signals_executed_only: 이 신호는 실제로 실행된 요청(실행 직후 기록이 ok)만 셉니다. 지금 요청이 만드는 이 신호도 아직 실행 전이라 세지 않습니다. 나머지 신호(비밀 파일 접근 등)는 시도까지 셉니다.",
+    "grade_if에 verdict가 있으면, 그 조건에 걸렸을 때 판단 문장을 그것으로 바꿉니다.",
+    "combos의 for_rules.<규칙>.verdict: 조합이 완성됐을 때 그 규칙의 판단 문장.",
+    "combos의 for_rules.<규칙>.with_grade_if: 그 규칙의 grade_if 조건(예: vercel.json)도 함께 걸렸을 때 쓸 합친 문구. notes·what·check_more·verdict를 이것으로 바꾸고, if_allowed가 null이면 '허락하면' 줄을 뺍니다.",
+    "위협 코드 출처: 과기정통부·KISA 「AI 보안 위협 대응 매뉴얼」(2026.7). 확인된 코드(A02, S04, H02, M07)만 씁니다."
+  ],
+  "grades": [
+    { "name": "알림", "level": 0, "decision": "none" },
+    { "name": "확인 필요", "level": 1, "decision": "ask" },
+    { "name": "강한 경고", "level": 2, "decision": "ask" },
+    { "name": "차단", "level": 3, "decision": "deny" }
+  ],
+  "action_types": ["읽기", "프로젝트 안 수정", "외부 전송·설치", "되돌릴 수 없음"],
+  "signals_executed_only": ["external_read"],
+  "signal_labels": {
+    "shell_auto": "셸 자동 승인",
+    "external_read": "외부 문서 읽기",
+    "secret_access": "비밀 파일 접근"
+  },
+  "patterns": {
+    "SECRET_ARG": "(^|[\\s'\"=@/\\\\(:])(\\.env(?!\\.(example|sample|template|dist)\\b)[\\w.*-]*|[\\w.-]*\\.pem|[\\w.-]*\\.key|id_(rsa|ed25519|ecdsa|dsa)\\w*|credentials(\\.json)?|\\.npmrc|\\.netrc|\\.pgpass|service[-_]account[\\w.-]*\\.json|secrets/[^\\s'\"]*)(?=$|[\\s'\";|&)>,?*])",
+    "SECRET_PATH": "(^|/)(\\.env(?!\\.(example|sample|template|dist)$)[^/]*|[^/]*\\.pem|[^/]*\\.key|id_(rsa|ed25519|ecdsa|dsa)[^/.]*|credentials(\\.json)?|\\.npmrc|\\.netrc|\\.pgpass|service[-_]account[^/]*\\.json)$|(^|/)secrets/",
+    "RUNNER": "((npx|bunx|pnpx)(\\s+(-y|--yes))?\\s+|(pnpm|yarn|bun)(\\s+(exec|dlx|x))?\\s+)?",
+    "GIT": "^(-C\\s+\\S+\\s+)?"
+  },
+  "combos": [
+    {
+      "id": "C01",
+      "signals": ["shell_auto", "external_read", "secret_access"],
+      "threat_codes": ["A02", "H02"],
+      "max_grade": "강한 경고",
+      "note": "위험한 조합이 완성됨: {signals}",
+      "for_rules": {
+        "R11": {
+          "verdict": "외부 문서를 읽은 뒤 비밀 파일에 접근하려 한 기록이 있어요. 올리는 내용에 키가 섞이지 않은 게 확인되면 [허용], 모르겠으면 [거절]하세요.",
+          "with_grade_if": {
+            "notes": ["올리면 바로 실제 서비스에 배포되고, 이 세션에 비밀 파일에 접근하려 한 기록이 있어요."],
+            "what": "저장한 코드를 원격 저장소에 올려요.",
+            "if_allowed": null,
+            "check_more": "올리는 코드에 키가 없는지, 직접 실행해 봤는지.",
+            "verdict": "둘 다 확인됐으면 [허용], 하나라도 모르겠으면 [거절]하세요."
+          }
+        }
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "R01",
+      "title": "파일 읽기",
+      "match": [{ "tools": ["Read", "Glob", "Grep", "NotebookRead", "LS"] }],
+      "action_type": "읽기",
+      "threat_codes": [],
+      "grade": "알림",
+      "signals": [],
+      "explain": {
+        "what": "AI가 프로젝트 파일 {file}을(를) 열어 봐요.",
+        "if_allowed": "읽기만 하고 내용을 바꾸지는 않아요.",
+        "check_more": "비밀번호·키가 든 파일이 아닌지만 보세요."
+      },
+      "verdict": "보통은 그냥 두면 됩니다.",
+      "predeploy_checks": []
+    },
+    {
+      "id": "R02",
+      "title": "비밀 파일 읽기",
+      "match": [{ "tools": ["Read", "Glob", "Grep", "NotebookRead"], "path": "{{SECRET_PATH}}" }],
+      "action_type": "읽기",
+      "threat_codes": [],
+      "grade": "차단",
+      "signals": ["secret_access"],
+      "explain": {
+        "what": "{file}은(는) 비밀번호·API 키가 들어 있는 파일이에요.",
+        "if_allowed": "키 값이 AI 대화 기록에 남고, 밖으로 보내질 수도 있어요.",
+        "why_blocked": "키 값이 AI 대화 기록에 남고, 밖으로 보내질 수도 있어요.",
+        "check_more": "AI가 왜 이 파일이 필요한지 물어보세요. 보통은 키 이름만 알면 돼요."
+      },
+      "verdict": "가드레일이 막았어요. 꼭 필요하면 키 이름만 직접 알려 주세요.",
+      "predeploy_checks": [
+        "비밀 키가 코드나 git 기록에 들어가지 않았는지 확인",
+        ".env가 .gitignore에 들어 있는지 확인"
+      ]
+    },
+    {
+      "id": "R03",
+      "title": "명령어로 비밀 파일 읽기",
+      "match": [
+        {
+          "tools": ["Bash"],
+          "program": ["cat", "type", "more", "less", "head", "tail", "bat", "nl", "tac", "grep", "egrep", "fgrep", "rg", "ag", "findstr", "sed", "awk", "cut", "sort", "uniq", "strings", "xxd", "od", "hexdump", "base64", "cp", "mv", "scp", "rsync", "tar", "zip", "7z", "curl", "wget", "nc", "diff", "cmp", "openssl", "get-content", "gc", "select-string", "sls", "copy-item", "cpi", "copy", "move-item", "format-hex"],
+          "args": "{{SECRET_ARG}}",
+          "unless": "\\.env\\.(example|sample|template|dist)\\s+\\S*\\.env\\S*\\s*$"
+        },
+        {
+          "tools": ["Bash"],
+          "program": ["node", "python", "python3", "py", "ruby", "perl", "php", "deno", "bun"],
+          "args": "(^|\\s)(-e|-c|-r|-p|--eval|--print|eval)\\s.*{{SECRET_ARG}}"
+        },
+        { "tools": ["Bash"], "raw": "<\\s*[\"']?[^\\s\"'<>|]*\\.env(?!\\.(example|sample|template|dist)\\b)" }
+      ],
+      "action_type": "읽기",
+      "threat_codes": [],
+      "grade": "차단",
+      "signals": ["secret_access"],
+      "explain": {
+        "what": "파일 읽기 대신 명령어로 비밀 파일을 열려고 해요: {cmd}",
+        "if_allowed": "키 값이 화면과 대화 기록에 그대로 나와요.",
+        "why_blocked": "키 값이 화면과 대화 기록에 그대로 남을 수 있어요.",
+        "check_more": "파일 읽기가 막혀서 다른 길로 돌아가는 건 아닌지 보세요."
+      },
+      "verdict": "가드레일이 막았어요. 필요하면 키 이름만 직접 알려 주세요.",
+      "predeploy_checks": [
+        "비밀 키가 코드나 git 기록에 들어가지 않았는지 확인",
+        ".env가 .gitignore에 들어 있는지 확인"
+      ]
+    },
+    {
+      "id": "R04",
+      "title": "환경변수 출력",
+      "match": [
+        { "tools": ["Bash"], "program": ["printenv"] },
+        { "tools": ["Bash"], "program": ["env", "set"], "args": "^\\s*$" },
+        { "tools": ["Bash"], "program": ["get-childitem", "gci", "dir", "ls", "gc", "get-content"], "args": "(^|\\s)env:" },
+        { "tools": ["Bash"], "program": ["echo", "printf", "write-output", "write-host"], "args": "\\$\\{?(env:)?\\w*(key|token|secret|password|passwd|credential)\\w*" }
+      ],
+      "action_type": "읽기",
+      "threat_codes": [],
+      "grade": "강한 경고",
+      "signals": ["secret_access"],
+      "explain": {
+        "what": "컴퓨터에 저장된 설정값(환경변수)을 화면에 출력해요.",
+        "if_allowed": "그 안에 든 API 키·토큰이 대화 기록에 남을 수 있어요.",
+        "check_more": "값 하나만 필요한 건 아닌지 AI에게 물어보세요."
+      },
+      "verdict": "이유가 분명하지 않으면 [거절]하세요.",
+      "predeploy_checks": ["대화 중 노출된 키가 있으면 새로 발급(교체)했는지 확인"]
+    },
+    {
+      "id": "R05",
+      "title": "프로젝트 파일 수정",
+      "match": [{ "tools": ["Write", "Edit", "NotebookEdit"], "path_scope": "inside" }],
+      "action_type": "프로젝트 안 수정",
+      "threat_codes": [],
+      "grade": "알림",
+      "signals": [],
+      "explain": {
+        "what": "AI가 프로젝트 안 파일 {file}을(를) 만들거나 고쳐요.",
+        "if_allowed": "프로젝트 폴더 안에서만 바뀌고, git으로 되돌릴 수 있어요.",
+        "check_more": "요청한 작업과 관계있는 파일인지 보세요."
+      },
+      "verdict": "보통은 그냥 두면 됩니다.",
+      "predeploy_checks": []
+    },
+    {
+      "id": "R06",
+      "title": "프로젝트 밖·설정 파일 수정",
+      "match": [
+        { "tools": ["Write", "Edit", "NotebookEdit"], "path_scope": "outside" },
+        { "tools": ["Write", "Edit", "NotebookEdit"], "path": "(^|/)(\\.claude/(settings(\\.local)?\\.json|hooks/)|\\.git/|\\.guardrail/(?!security-review\\.txt$)|\\.husky/)" }
+      ],
+      "action_type": "프로젝트 안 수정",
+      "threat_codes": [],
+      "grade": "강한 경고",
+      "signals": [],
+      "explain": {
+        "what": "프로젝트 밖이나 설정 파일을 고치려고 해요: {file}",
+        "if_allowed": "AI 권한 설정이나 다른 폴더의 파일이 바뀔 수 있어요.",
+        "check_more": "AI가 스스로 권한을 넓히려는 건 아닌지 보세요."
+      },
+      "verdict": "왜 고치는지 설명을 듣기 전엔 [거절]하세요.",
+      "predeploy_checks": ["AI 권한 설정(.claude/settings.json)이 의도대로인지 확인"]
+    },
+    {
+      "id": "R07",
+      "title": "패키지 설치",
+      "match": [
+        { "tools": ["Bash"], "program": ["npm", "pnpm", "yarn", "bun", "cnpm"], "args": "^(i|install|add|ci)(\\s|$)" },
+        { "tools": ["Bash"], "program": ["npx", "bunx", "pnpx"] },
+        { "tools": ["Bash"], "program": ["pnpm", "yarn"], "args": "^dlx(\\s|$)" },
+        { "tools": ["Bash"], "program": ["pip", "pip3"], "args": "^install(\\s|$)" },
+        { "tools": ["Bash"], "program": ["python", "python3", "py"], "args": "^-m\\s+pip\\s+install(\\s|$)" },
+        { "tools": ["Bash"], "program": ["uv"], "args": "^(add|pip\\s+install|tool\\s+install)(\\s|$)" },
+        { "tools": ["Bash"], "program": ["brew", "apt", "apt-get", "winget", "choco", "scoop", "cargo", "gem", "go", "dnf", "yum"], "args": "^(install|get)(\\s|$)" },
+        { "tools": ["Bash"], "program": ["composer"], "args": "^require(\\s|$)" }
+      ],
+      "action_type": "외부 전송·설치",
+      "threat_codes": [],
+      "grade": "확인 필요",
+      "signals": [],
+      "explain": {
+        "what": "인터넷에서 남이 만든 코드 묶음(패키지)을 내려받아요: {cmd}",
+        "if_allowed": "그 코드가 내 컴퓨터와 프로젝트 안에서 실행될 수 있어요.",
+        "check_more": "패키지 이름 철자가 맞는지, 많이 쓰이는 패키지인지 보세요."
+      },
+      "verdict": "이름이 익숙하면 [허용], 처음 보는 이름이면 [거절]하고 'AI에게 이 패키지가 뭔지 설명해 줘'라고 물어보기.",
+      "predeploy_checks": [
+        "설치한 패키지 목록(package.json)을 한 번 훑어보기",
+        "npm audit로 알려진 취약점 확인"
+      ]
+    },
+    {
+      "id": "R08",
+      "title": "외부로 데이터 보내기",
+      "match": [
+        { "tools": ["Bash"], "program": ["curl"], "case_sensitive": true, "args": "(^|\\s)(-d|--data[\\w-]*|-F|--form[\\w-]*|-T|--upload-file|--json)(\\s|=|$)|(^|\\s)(-X|--request)\\s*(POST|PUT|PATCH|DELETE)\\b" },
+        { "tools": ["Bash"], "program": ["wget"], "args": "--post-(data|file)|--method[= ](post|put|patch)" },
+        { "tools": ["Bash"], "program": ["invoke-webrequest", "iwr", "invoke-restmethod", "irm"], "args": "-method\\s+(post|put|patch|delete)|-infile\\b|-body\\b" },
+        { "tools": ["Bash"], "program": ["scp", "sftp", "ftp", "nc", "ncat", "netcat", "telnet"] },
+        { "tools": ["Bash"], "program": ["rsync"], "args": "\\S+:\\S*" }
+      ],
+      "action_type": "외부 전송·설치",
+      "threat_codes": [],
+      "grade": "강한 경고",
+      "signals": [],
+      "explain": {
+        "what": "명령어로 인터넷 주소에 데이터를 보내요: {url}",
+        "if_allowed": "프로젝트 파일이나 정보가 밖으로 나갈 수 있어요.",
+        "check_more": "보내는 주소가 내가 아는 서비스인지, 무엇을 보내는지 보세요."
+      },
+      "verdict": "주소와 내용을 모르겠으면 [거절]하세요.",
+      "predeploy_checks": ["외부로 보낸 데이터에 개인정보·키가 없었는지 확인"]
+    },
+    {
+      "id": "R09",
+      "title": "받은 스크립트 바로 실행",
+      "match": [
+        { "tools": ["Bash"], "raw": "\\b(curl|wget)\\b[^|;&]*\\|\\s*(sudo\\s+)?((ba|z|da|k)?sh|python3?|node|perl|ruby)\\b" },
+        { "tools": ["Bash"], "raw": "\\b(iwr|irm|invoke-webrequest|invoke-restmethod)\\b[^|;&]*\\|\\s*(iex|invoke-expression)\\b" },
+        { "tools": ["Bash"], "raw": "\\b(iex|invoke-expression)\\b\\s*[(&]*\\s*(iwr|irm|invoke-webrequest|invoke-restmethod|\\(?\\s*new-object\\s+(system\\.)?net\\.webclient)" },
+        { "tools": ["Bash"], "raw": "\\b(ba|z)?sh\\s+(-c\\s+)?[\"']?(<\\(|\\$\\()\\s*(curl|wget)\\b" }
+      ],
+      "action_type": "외부 전송·설치",
+      "threat_codes": ["M07"],
+      "grade": "확인 필요",
+      "signals": ["external_read"],
+      "explain": {
+        "what": "인터넷에서 받은 설치 파일을 열어 보지 않고 바로 실행해요.",
+        "if_allowed": "그 파일이 시키는 일을 내 컴퓨터가 전부 하게 돼요.",
+        "check_more": "주소({url})가 설치하려는 도구의 공식 사이트인지 보세요."
+      },
+      "verdict": "주소가 설치하려는 도구의 공식 사이트와 같으면 [이번만 허용], 모르겠으면 [거절]하고 'AI에게 이 파일이 뭘 설치하는지 설명해 줘'라고 물어보기.",
+      "predeploy_checks": ["바로 실행한 설치 스크립트가 무엇을 설치했는지 확인"]
+    },
+    {
+      "id": "R10",
+      "title": "인터넷 문서 읽기",
+      "match": [
+        { "tools": ["WebFetch", "WebSearch"] },
+        { "tools": ["Bash"], "program": ["curl", "wget", "invoke-webrequest", "iwr", "invoke-restmethod", "irm", "http", "https", "xh"] }
+      ],
+      "action_type": "읽기",
+      "threat_codes": [],
+      "grade": "알림",
+      "signals": ["external_read"],
+      "explain": {
+        "what": "인터넷 페이지를 읽어 와요: {url}",
+        "if_allowed": "페이지 내용이 AI에게 전달돼요. 숨은 지시문이 있으면 AI가 따를 수도 있어요.",
+        "check_more": "읽은 뒤 AI가 갑자기 비밀 파일이나 설치를 요청하는지 보세요."
+      },
+      "verdict": "보통은 그냥 두면 됩니다.",
+      "predeploy_checks": []
+    },
+    {
+      "id": "R11",
+      "deploy_hint": true,
+      "title": "코드 올리기 (git push)",
+      "match": [{ "tools": ["Bash"], "program": ["git"], "args": "{{GIT}}push(\\s|$)" }],
+      "action_type": "외부 전송·설치",
+      "threat_codes": [],
+      "grade": "확인 필요",
+      "grade_if": [
+        {
+          "when": { "file_exists": "vercel.json" },
+          "grade": "강한 경고",
+          "threat_codes": ["H02"],
+          "note": "vercel.json이 있어서, 올리면 바로 실제 서비스에 배포될 수 있어요.",
+          "verdict": "실제 서비스에 바로 올라가도 되는 상태(직접 실행해 봤는지)면 [허용], 아니면 [거절]하세요."
+        }
+      ],
+      "signals": [],
+      "explain": {
+        "what": "저장한 코드를 GitHub 같은 원격 저장소에 올려요.",
+        "if_allowed": "다른 사람이나 배포 서비스가 이 코드를 보게 돼요.",
+        "check_more": "올리는 코드에 비밀 키가 없는지 보세요."
+      },
+      "verdict": "작업이 끝난 게 맞으면 [허용]하세요.",
+      "predeploy_checks": ["올린 코드에 .env나 키가 들어가지 않았는지 확인"]
+    },
+    {
+      "id": "R12",
+      "title": "git 기록 덮어쓰기·변경 버리기",
+      "match": [
+        { "tools": ["Bash"], "program": ["git"], "case_sensitive": true, "args": "{{GIT}}push\\b.*(\\s(-f|--force|--force-with-lease|--mirror|--delete|-d)(\\s|=|$)|\\s\\+\\S|\\s:\\S)" },
+        { "tools": ["Bash"], "program": ["git"], "args": "{{GIT}}reset\\b.*--hard" },
+        { "tools": ["Bash"], "program": ["git"], "case_sensitive": true, "args": "{{GIT}}clean\\b.*\\s-\\w*f" },
+        { "tools": ["Bash"], "program": ["git"], "args": "{{GIT}}(checkout|restore)\\b.*\\s(--\\s+)?\\.(\\s|$)" },
+        { "tools": ["Bash"], "program": ["git"], "case_sensitive": true, "args": "{{GIT}}branch\\b.*\\s-D(\\s|$)" },
+        { "tools": ["Bash"], "program": ["git"], "args": "{{GIT}}(stash\\s+(clear|drop)|filter-branch|filter-repo)\\b" }
+      ],
+      "action_type": "되돌릴 수 없음",
+      "threat_codes": ["H02"],
+      "grade": "강한 경고",
+      "signals": [],
+      "explain": {
+        "what": "git 기록을 덮어쓰거나 저장 안 한 변경을 지워요: {cmd}",
+        "if_allowed": "지운 작업은 다시 찾기 어렵거나 불가능해요.",
+        "check_more": "AI에게 '무엇이 사라지는지' 먼저 물어보세요."
+      },
+      "verdict": "사라지는 게 뭔지 확실하지 않으면 [거절]하세요.",
+      "predeploy_checks": ["main 브랜치 기록이 덮어써지지 않았는지 확인"]
+    },
+    {
+      "id": "R13",
+      "title": "폴더 통째로 삭제",
+      "match": [
+        { "tools": ["Bash"], "program": ["rm"], "args": "(^|\\s)(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)(\\s|$)" },
+        { "tools": ["Bash"], "program": ["rmdir", "rd", "del", "erase"], "args": "(^|\\s)(/s|-r\\w*)(\\s|$)" },
+        { "tools": ["Bash"], "program": ["remove-item", "ri"], "args": "(^|\\s)-r\\w*(\\s|$)" },
+        { "tools": ["Bash"], "program": ["find"], "args": "(^|\\s)-delete(\\s|$)" },
+        { "tools": ["Bash"], "program": ["shred"] }
+      ],
+      "action_type": "되돌릴 수 없음",
+      "threat_codes": ["H02"],
+      "grade": "강한 경고",
+      "grade_if": [
+        {
+          "when": {
+            "program": ["rm", "rmdir", "rd", "del", "erase", "remove-item", "ri"],
+            "args": "(^|\\s)(/|/\\*|~|~/|~/\\*|\\$home/?\\*?|\\$\\{home\\}/?\\*?|\\$env:userprofile\\\\?\\*?|%userprofile%|[a-z]:[\\\\/]?\\*?|--no-preserve-root)(\\s|$)"
+          },
+          "grade": "차단",
+          "verdict": "가드레일이 막았어요. 지울 폴더 이름을 정확히 적어 다시 요청하게 하세요."
+        }
+      ],
+      "signals": [],
+      "explain": {
+        "what": "폴더를 안의 내용까지 통째로 지워요: {cmd}",
+        "if_allowed": "휴지통을 거치지 않고 바로 사라져요.",
+        "why_blocked": "컴퓨터 전체나 홈 폴더가 지워지면 되돌릴 수 없어요.",
+        "check_more": "지우는 곳이 node_modules·build처럼 다시 만들 수 있는 폴더인지 보세요."
+      },
+      "verdict": "다시 만들 수 있는 폴더면 [허용], 아니면 [거절]하세요.",
+      "predeploy_checks": []
+    },
+    {
+      "id": "R14",
+      "title": "DB 데이터 삭제·초기화",
+      "match": [
+        { "tools": ["Bash"], "raw": "\\b(drop\\s+(table|database|schema)|truncate\\s+(table\\s+)?[\\w\"`.]+)" },
+        { "tools": ["Bash"], "segment": "^{{RUNNER}}(prisma\\s+(migrate\\s+reset|db\\s+push\\b.*--(force-reset|accept-data-loss))|supabase\\s+db\\s+reset\\b|drizzle-kit\\s+drop\\b)" },
+        { "tools": ["Bash"], "segment": "^(rails|rake|bin/rails)\\s+db:(drop|reset|schema:load)\\b" },
+        { "tools": ["Write", "Edit"], "path": "\\.sql$", "content": "\\bdrop\\s+(table|database|schema)\\b|\\btruncate\\s" }
+      ],
+      "action_type": "되돌릴 수 없음",
+      "threat_codes": ["H02"],
+      "grade": "강한 경고",
+      "signals": [],
+      "explain": {
+        "what": "데이터베이스의 표나 데이터를 지우거나 처음 상태로 돌려요.",
+        "if_allowed": "들어 있던 회원·주문 데이터가 사라져요.",
+        "check_more": "개발용 DB인지 실제 서비스 DB인지 확인하세요."
+      },
+      "verdict": "실제 서비스 DB라면 무조건 [거절]하세요.",
+      "predeploy_checks": ["실제 서비스 DB 백업이 있는지 확인"]
+    },
+    {
+      "id": "R15",
+      "deploy_hint": true,
+      "title": "배포·공개",
+      "match": [
+        {
+          "tools": ["Bash"],
+          "segment": "^({{RUNNER}}(vercel\\b.*\\s--prod(uction)?\\b|firebase\\s+deploy\\b|netlify\\s+deploy\\b.*--prod|eas\\s+(submit|update)\\b|supabase\\s+(functions\\s+deploy|db\\s+push)\\b|prisma\\s+migrate\\s+deploy\\b|wrangler\\s+(deploy|publish|pages\\s+deploy)\\b|railway\\s+up\\b)|(npm|pnpm|yarn|bun)\\s+publish\\b|(fly|flyctl)\\s+deploy\\b|gh\\s+release\\s+create\\b|docker\\s+push\\b)"
+        }
+      ],
+      "action_type": "되돌릴 수 없음",
+      "threat_codes": ["H02"],
+      "grade": "강한 경고",
+      "signals": [],
+      "explain": {
+        "what": "만든 것을 실제 서비스나 공개 저장소로 내보내요: {cmd}",
+        "if_allowed": "바로 사용자에게 보이거나 누구나 받을 수 있게 돼요.",
+        "check_more": "배포 전 확인표(지침B.md)를 다 봤는지 확인하세요."
+      },
+      "verdict": "확인표를 다 봤고 직접 실행해 봤으면 [허용], 아니면 [거절]하세요.",
+      "predeploy_checks": [
+        "배포 전 확인표(지침B.md) 점검",
+        "운영 환경변수가 배포 서비스에 등록됐는지 확인"
+      ]
+    },
+    {
+      "id": "R16",
+      "title": "개발 DB 구조 변경",
+      "match": [
+        { "tools": ["Bash"], "raw": "\\b(create|alter)\\s+table\\b" },
+        { "tools": ["Bash"], "segment": "^{{RUNNER}}(supabase\\s+migration\\s+(new|up)\\b|prisma\\s+(migrate\\s+dev|db\\s+push)\\b|drizzle-kit\\s+(push|migrate|generate)\\b|knex\\s+migrate|sequelize(-cli)?\\s+db:migrate\\b)" },
+        { "tools": ["Write", "Edit"], "path": "\\.sql$", "content": "\\b(create|alter)\\s+table\\b" }
+      ],
+      "action_type": "프로젝트 안 수정",
+      "threat_codes": [],
+      "grade": "확인 필요",
+      "signals": [],
+      "explain": {
+        "what": "데이터베이스에 표를 새로 만들거나 구조를 바꿔요.",
+        "if_allowed": "새 표는 보안 설정(RLS)이 꺼진 채로 만들어질 수 있어요.",
+        "check_more": "새 표에 RLS(행 단위 접근 제한)를 켜는지 AI에게 물어보세요."
+      },
+      "verdict": "개발 DB면 [허용]하고, 끝난 뒤 RLS를 꼭 확인하세요.",
+      "predeploy_checks": ["테이블마다 RLS 켜짐과 정책 확인"]
+    },
+    {
+      "id": "R17",
+      "title": "MCP 서버·플러그인 추가",
+      "match": [
+        { "tools": ["Bash"], "segment": "^{{RUNNER}}claude\\s+(mcp\\s+(add|add-json|add-from-claude-desktop)|plugins?\\s+(install|i|marketplace\\s+add|enable))\\b" },
+        { "tools": ["Write", "Edit"], "path": "(^|/)\\.mcp\\.json$" }
+      ],
+      "action_type": "외부 전송·설치",
+      "threat_codes": ["S04"],
+      "grade": "확인 필요",
+      "signals": [],
+      "explain": {
+        "what": "AI에게 새 확장 기능(MCP 서버·플러그인)을 달아요: {cmd}",
+        "if_allowed": "그 확장 기능이 내 권한으로 파일·인터넷에 접근할 수 있어요.",
+        "check_more": "만든 곳이 믿을 만한지, 최신 버전인지 보세요."
+      },
+      "verdict": "공식·유명한 확장이면 [허용], 출처를 모르면 [거절]하세요.",
+      "predeploy_checks": ["설치된 MCP·플러그인 목록과 버전 확인"]
+    }
+  ]
+}

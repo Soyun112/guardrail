@@ -1,0 +1,14 @@
+{
+  "name": "guardrail",
+  "version": "0.1.0",
+  "description": "코드를 모르는 창업자가 AI의 권한 요청을 이해하고 판단하게 돕는 Claude Code 플러그인",
+  "license": "MIT",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
