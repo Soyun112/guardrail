@@ -1,6 +1,9 @@
 ---
 name: init
 description: 가드레일 시작 설정. 만들 것·쓸 도구·출시 환경을 물어보고 CLAUDE.md, .claude/settings.json(deny/ask 규칙), 지침B.md(창업자용 확인표)를 만든다. 사용자가 가드레일 설정, 초기화, 시작을 요청할 때 쓴다.
+allowed-tools:
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/src/init.js" --plugin --product *)
+  - PowerShell(node "${CLAUDE_PLUGIN_ROOT}/src/init.js" --plugin --product *)
 ---
 
 # 가드레일 시작 설정
@@ -12,7 +15,9 @@ description: 가드레일 시작 설정. 만들 것·쓸 도구·출시 환경�
    - 어떤 도구·서비스를 쓰나요? (예: Supabase, Stripe, OpenAI)
    - 어디에 출시하나요? (예: Vercel, 앱스토어)
 
-2. 답을 받으면 아래 명령을 실행하세요. 답에 큰따옴표(")가 있으면 지우고 넣으세요.
+2. 답을 받으면 아래 명령을 **이 모양 그대로** 실행하세요.
+   - 답에 큰따옴표("), 달러 기호($), 백틱(`), 역슬래시(\)가 있으면 지우고 넣으세요.
+   - 앞에 `cd`를 붙이거나 `&&`·`;`로 다른 명령과 잇지 마세요. 그대로 실행해야 확인 창 없이 바로 실행돼요.
 
    ```
    node "${CLAUDE_PLUGIN_ROOT}/src/init.js" --plugin --product "<만들 것>" --tools "<쓸 도구>" --deploy "<출시 환경>"

@@ -1,6 +1,9 @@
 ---
 name: check
 description: 배포 전 확인 목록을 만든다. 가드레일 작업 기록(.guardrail/log.jsonl), /security-review 결과, 출시 환경을 합쳐 항목마다 '왜 나왔나'를 붙인 마크다운을 보여 준다. 사용자가 배포 전 점검, 출시 전 확인, 확인 목록을 요청할 때 쓴다.
+allowed-tools:
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/src/check.js" --out .guardrail/check.md)
+  - PowerShell(node "${CLAUDE_PLUGIN_ROOT}/src/check.js" --out .guardrail/check.md)
 ---
 
 # 배포 전 확인 목록
@@ -9,7 +12,7 @@ description: 배포 전 확인 목록을 만든다. 가드레일 작업 기록(.
 
 1. 이 대화에 `/security-review` 결과가 있으면, 그 내용을 그대로 `.guardrail/security-review.txt`에 저장하세요. 없으면 이 단계를 건너뛰고, 마지막에 "`/security-review`를 먼저 돌리면 코드 점검 항목도 들어가요"라고 안내하세요.
 
-2. 아래 명령을 실행하세요.
+2. 아래 명령을 **글자 그대로** 실행하세요. 앞에 `cd`를 붙이거나 `&&`로 다른 명령과 잇지 마세요. 그대로 실행해야 확인 창 없이 바로 실행돼요.
 
    ```
    node "${CLAUDE_PLUGIN_ROOT}/src/check.js" --out .guardrail/check.md

@@ -27,6 +27,8 @@ claude plugin install guardrail@skku-guardrail
 
 3. 쓰려는 프로젝트 폴더에서 Claude Code를 열고 `/guardrail:init`을 입력합니다. 세 가지 질문(만들 것, 쓸 도구, 출시 환경)에 답하면 시작 설정이 만들어집니다.
 
+`/guardrail:init`·`/guardrail:check`는 각자 자기 스크립트(`src/init.js`, `src/check.js`)를 정해진 모양으로 실행할 때만 확인 창 없이 실행합니다(SKILL.md의 `allowed-tools`, 스킬을 실행한 그 차례에만 적용). 다른 명령이 붙거나 인자가 다르면 평소처럼 확인 창이 뜹니다.
+
 ### 개발·시험
 
 ```bash
